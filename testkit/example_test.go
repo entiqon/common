@@ -16,15 +16,6 @@ import (
 	"github.com/entiqon/common/testkit"
 )
 
-func ExamplePointerOf() {
-	score := testkit.PointerOf(80)
-
-	fmt.Println(*score)
-
-	// Output:
-	// 80
-}
-
 func ExampleDiff() {
 	fmt.Print(testkit.Diff("id: 1\nname: Ana", "id: 1\nname: Eva"))
 
@@ -72,17 +63,8 @@ func ExampleRoundTripFunc() {
 
 // The examples below show test code. They are compiled with every test run,
 // so they always match the API, but they are not executed because they need
-// the *testing.T of a real test.
-
-func ExampleEqual() {
-	var t *testing.T // the *testing.T of your test
-
-	got := strings.ToUpper("ana")
-
-	testkit.Equal(t, "ANA", got)
-	testkit.DeepEqual(t, []string{"a", "b"}, strings.Split("a,b", ","))
-	testkit.Match(t, []int{3, 1, 2}, []int{1, 2, 3})
-}
+// the *testing.T of a real test. Assertion examples are in
+// assert_example_test.go.
 
 func ExampleErrorAs() {
 	var t *testing.T // the *testing.T of your test

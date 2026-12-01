@@ -12,4 +12,11 @@
 //   - Checks whose failure makes the rest of the test meaningless (a missing
 //     error, a nil pointer, a helper that must return a value) stop the test
 //     with t.Fatal.
+//   - Every assertion except Len has an opposite: Contains and NotContains,
+//     Equal and NotEqual, True and False, and so on. The opposite is
+//     documented right after it, and both stop the test in the same cases,
+//     except where the opposite makes the next line unsafe (NotNil, NotEmpty).
+//
+// To build pointers for fixtures, use ptr.Of from
+// github.com/entiqon/common/ptr.
 package testkit
