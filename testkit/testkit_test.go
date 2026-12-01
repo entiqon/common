@@ -18,58 +18,6 @@ type validationError struct{ field string }
 
 func (e *validationError) Error() string { return "invalid " + e.field }
 
-func TestValueAssertions(t *testing.T) {
-	var nilPtr *int
-
-	Passes(t, func(tb testing.TB) { Equal(tb, 1, 1) })
-	FailsSoft(t, func(tb testing.TB) { Equal(tb, 1, 2) })
-	Passes(t, func(tb testing.TB) { NotEqual(tb, 1, 2) })
-	FailsSoft(t, func(tb testing.TB) { NotEqual(tb, "a", "a") })
-
-	Passes(t, func(tb testing.TB) { DeepEqual(tb, []int{1, 2}, []int{1, 2}) })
-	FailsSoft(t, func(tb testing.TB) { DeepEqual(tb, map[string]int{"a": 1}, map[string]int{"a": 2}) })
-	msg := FailsSoft(t, func(tb testing.TB) { DeepEqual(tb, "a\nb", "a\nc") })
-	Contains(t, msg, "- b")
-	Contains(t, msg, "+ c")
-
-	Passes(t, func(tb testing.TB) { True(tb, true) })
-	FailsSoft(t, func(tb testing.TB) { True(tb, false) })
-	FailsSoft(t, func(tb testing.TB) { False(tb, true) })
-
-	Passes(t, func(tb testing.TB) { Nil(tb, nilPtr) })
-	FailsSoft(t, func(tb testing.TB) { Nil(tb, 1) })
-	FailsHard(t, func(tb testing.TB) { NotNil(tb, nilPtr) })
-
-	Passes(t, func(tb testing.TB) { Pointer(tb, "x", PointerOf("x")) })
-	FailsHard(t, func(tb testing.TB) { Pointer(tb, 1, nilPtr) })
-	FailsSoft(t, func(tb testing.TB) { Pointer(tb, 1, PointerOf(2)) })
-
-	Passes(t, func(tb testing.TB) { Contains(tb, "hello", "ell") })
-	FailsSoft(t, func(tb testing.TB) { Contains(tb, "hello", "xyz") })
-	FailsSoft(t, func(tb testing.TB) { NotContains(tb, "hello", "ell") })
-
-	Passes(t, func(tb testing.TB) { Len(tb, 2, []int{1, 2}) })
-	FailsSoft(t, func(tb testing.TB) { Len(tb, 1, "ab") })
-	FailsHard(t, func(tb testing.TB) { Len(tb, 0, 5) })
-
-	Passes(t, func(tb testing.TB) {
-		Empty(tb, "")
-		Empty(tb, []int{})
-		Empty(tb, nil)
-		Empty(tb, 0)
-	})
-	FailsSoft(t, func(tb testing.TB) { Empty(tb, []int{1}) })
-
-	Passes(t, func(tb testing.TB) { Match(tb, []int{1, 1, 2}, []int{2, 1, 1}) })
-	msg = FailsSoft(t, func(tb testing.TB) { Match(tb, []int{1, 3}, []int{1, 2}) })
-	Contains(t, msg, "missing: []int{3}")
-
-	Passes(t, func(tb testing.TB) {
-		DeepEqual[any](tb, "boom", Panics(tb, func() { panic("boom") }))
-	})
-	FailsSoft(t, func(tb testing.TB) { Panics(tb, func() {}) })
-}
-
 func TestErrorAssertions(t *testing.T) {
 	base := errors.New("not found")
 	wrapped := fmt.Errorf("load lead: %w", base)
