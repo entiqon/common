@@ -298,7 +298,7 @@ In alphabetical order, each with its opposite right after it.
 | `NewFakeClock(start) *FakeClock`                | Manually controlled clock: `Now`, `Advance`, `Set`.                |
 | `Cases(t, cases, fn)`                           | Runs named table cases as subtests in sorted order.                |
 | `LogWriter(t) io.Writer`                        | Sends log output to `t.Log`; works with `log`, `slog`, and others. |
-| `Diff(want, got) string`                        | Line diff used in failure messages.                                |
+| `Diff(want, got) string`                        | Line diff for failure messages; bounded memory on large inputs.    |
 
 ### Testing helpers
 

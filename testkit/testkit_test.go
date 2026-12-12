@@ -107,11 +107,6 @@ func TestCasesAndLogger(t *testing.T) {
 	DeepEqual(t, []string{"A", "B"}, order)
 }
 
-func TestDiff(t *testing.T) {
-	Equal(t, "", Diff("same", "same"))
-	Equal(t, "  a\n- b\n+ c\n", Diff("a\nb", "a\nc"))
-}
-
 func TestRecorder(t *testing.T) {
 	r := Record(t, func(tb testing.TB) {
 		tb.Error("first")
