@@ -1,8 +1,6 @@
 package testkit
 
 import (
-	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -13,36 +11,6 @@ import (
 	"testing"
 	"time"
 )
-
-type validationError struct{ field string }
-
-func (e *validationError) Error() string { return "invalid " + e.field }
-
-func TestErrorAssertions(t *testing.T) {
-	base := errors.New("not found")
-	wrapped := fmt.Errorf("load lead: %w", base)
-
-	Passes(t, func(tb testing.TB) { Error(tb, base) })
-	FailsHard(t, func(tb testing.TB) { Error(tb, nil) })
-	Passes(t, func(tb testing.TB) { NoError(tb, nil) })
-	FailsHard(t, func(tb testing.TB) { NoError(tb, base) })
-
-	Passes(t, func(tb testing.TB) { ErrorContains(tb, wrapped, "not found") })
-	FailsHard(t, func(tb testing.TB) { ErrorContains(tb, nil, "x") })
-	FailsSoft(t, func(tb testing.TB) { ErrorContains(tb, wrapped, "timeout") })
-
-	Passes(t, func(tb testing.TB) { ErrorIs(tb, wrapped, base) })
-	FailsSoft(t, func(tb testing.TB) { ErrorIs(tb, errors.New("other"), base) })
-
-	Passes(t, func(tb testing.TB) {
-		vErr := ErrorAs[*validationError](tb, fmt.Errorf("create: %w", &validationError{"email"}))
-		Equal(tb, "email", vErr.field)
-	})
-	FailsHard(t, func(tb testing.TB) { ErrorAs[*validationError](tb, base) })
-
-	Passes(t, func(tb testing.TB) { Equal(tb, 7, MustValue(7, nil)(tb)) })
-	FailsHard(t, func(tb testing.TB) { MustValue(0, base)(tb) })
-}
 
 func TestJSON(t *testing.T) {
 	Passes(t, func(tb testing.TB) { JSONEqual(tb, `{"a":1,"b":[1,2]}`, `{ "b":[1,2], "a":1 }`) })

@@ -269,14 +269,15 @@ In alphabetical order, each with its opposite right after it.
 
 ### Errors
 
-| Function                        | Fails with         | Description                                           |
-|---------------------------------|--------------------|-------------------------------------------------------|
-| `Error(t, err)`                 | `Fatal`            | Error is nil.                                         |
-| `NoError(t, err)`               | `Fatal`            | Error is not nil.                                     |
-| `ErrorContains(t, err, substr)` | `Fatal` / `Errorf` | Error is nil, or its message lacks the substring.     |
-| `ErrorIs(t, err, target)`       | `Errorf`           | Target is not in the error chain.                     |
-| `ErrorAs[E](t, err) E`          | `Fatal`            | No error of type `E` in the chain; returns the match. |
-| `MustValue(v, err)(t) T`        | `Fatal`            | Returns `v`, or stops the test if `err` is not nil.   |
+| Function                           | Fails with         | Description                                           |
+|------------------------------------|--------------------|-------------------------------------------------------|
+| `Error(t, err)`                    | `Fatal`            | Error is nil.                                         |
+| `NoError(t, err)`                  | `Fatal`            | Error is not nil.                                     |
+| `ErrorAs[E](t, err) E`             | `Fatal`            | No error of type `E` in the chain; returns the match. |
+| `ErrorContains(t, err, substr)`    | `Fatal` / `Errorf` | Error is nil, or its message lacks the substring.     |
+| `ErrorNotContains(t, err, substr)` | `Fatal` / `Errorf` | Error is nil, or its message has the substring.       |
+| `ErrorIs(t, err, target)`          | `Errorf`           | Target is not in the error chain.                     |
+| `MustValue(v, err)(t) T`           | `Fatal`            | Returns `v`, or stops the test if `err` is not nil.   |
 
 ### JSON, HTTP, async, files, and time
 

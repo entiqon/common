@@ -3,10 +3,8 @@ package testkit_test
 import (
 	"fmt"
 	"io"
-	"io/fs"
 	"log"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -65,26 +63,6 @@ func ExampleRoundTripFunc() {
 // so they always match the API, but they are not executed because they need
 // the *testing.T of a real test. Assertion examples are in
 // assert_example_test.go.
-
-func ExampleErrorAs() {
-	var t *testing.T // the *testing.T of your test
-
-	_, err := os.Open("missing.txt")
-
-	testkit.ErrorIs(t, err, fs.ErrNotExist)
-
-	pathErr := testkit.ErrorAs[*fs.PathError](t, err)
-	testkit.Equal(t, "missing.txt", pathErr.Path)
-}
-
-func ExampleMustValue() {
-	var t *testing.T // the *testing.T of your test
-
-	// Stops the test if os.ReadFile returns an error.
-	data := testkit.MustValue(os.ReadFile("testdata/input.json"))(t)
-
-	testkit.True(t, len(data) > 0)
-}
 
 func ExampleServe() {
 	var t *testing.T // the *testing.T of your test
