@@ -34,30 +34,30 @@ Import it only from `_test.go` files, so it never ends up in production builds.
 
 ```go
 func TestCreateLead(t *testing.T) {
-lead, err := service.Create(ctx, input)
-testkit.NoError(t, err)
-
-testkit.Equal(t, "Ana", lead.Name)
-testkit.Pointer(t, 80, lead.Score)
-testkit.DeepEqual(t, []string{"new", "web"}, lead.Tags)
+  lead, err := service.Create(ctx, input)
+  testkit.NoError(t, err)
+  
+  testkit.Equal(t, "Ana", lead.Name)
+  testkit.Pointer(t, 80, lead.Score)
+  testkit.DeepEqual(t, []string{"new", "web"}, lead.Tags)
 }
 
 func TestRescoreLead(t *testing.T) {
-	leads := service.List(ctx)
-	testkit.NotEmpty(t, leads) // stops here if empty, so leads[0] is safe
-
-	lead := service.Rescore(ctx, leads[0].ID)
-	testkit.NotPointer(t, 80, lead.Score)
-	testkit.NotContains(t, lead.Notes, "pending")
+  leads := service.List(ctx)
+  testkit.NotEmpty(t, leads) // stops here if empty, so leads[0] is safe
+  
+  lead := service.Rescore(ctx, leads[0].ID)
+  testkit.NotPointer(t, 80, lead.Score)
+  testkit.NotContains(t, lead.Notes, "pending")
 }
 
 func TestCreateLeadValidation(t *testing.T) {
-_, err := service.Create(ctx, Input{})
-
-testkit.ErrorIs(t, err, ErrInvalidInput)
-
-vErr := testkit.ErrorAs[*ValidationError](t, err)
-testkit.Equal(t, "email", vErr.Field)
+  _, err := service.Create(ctx, Input{})
+  
+  testkit.ErrorIs(t, err, ErrInvalidInput)
+  
+  vErr := testkit.ErrorAs[*ValidationError](t, err)
+  testkit.Equal(t, "email", vErr.Field)
 }
 ```
 
@@ -65,22 +65,23 @@ testkit.Equal(t, "email", vErr.Field)
 
 ```go
 func TestCreateLeadHandler(t *testing.T) {
-rec := testkit.Serve(t, handler, http.MethodPost, "/leads",
-CreateLead{Name: "Ana"},
-"Authorization", "Bearer token")
-
-testkit.Equal(t, http.StatusCreated, rec.Code)
-
-lead := testkit.DecodeJSON[LeadResponse](t, rec)
-testkit.Equal(t, "Ana", lead.Name)
+  rec := testkit.Serve(t, handler, http.MethodPost, "/leads",
+  CreateLead{Name: "Ana"},
+  "Authorization", "Bearer token")
+  
+  testkit.Equal(t, http.StatusCreated, rec.Code)
+  
+  lead := testkit.DecodeJSON[LeadResponse](t, rec)
+  testkit.Equal(t, "Ana", lead.Name)
 }
 
 func TestCRMClient(t *testing.T) {
-client := &http.Client{Transport: testkit.RoundTripFunc(
-func(r *http.Request) (*http.Response, error) {
-return testkit.Response(http.StatusOK, `{"id":1}`), nil
-},
-)}
+  client := &http.Client{Transport: testkit.RoundTripFunc(
+    func(r *http.Request) (*http.Response, error) {
+      return testkit.Response(http.StatusOK, `{"id":1}`), nil
+    },
+  )
+}
 
 // pass client to the code under test...
 }
@@ -90,13 +91,13 @@ return testkit.Response(http.StatusOK, `{"id":1}`), nil
 
 ```go
 func TestWorker(t *testing.T) {
-ctx := testkit.Context(t, 5*time.Second)
-results := worker.Start(ctx)
-
-got := testkit.Receive(t, results, time.Second)
-testkit.Equal(t, "done", got)
-
-testkit.Eventually(t, worker.Idle, time.Second, 10*time.Millisecond)
+  ctx := testkit.Context(t, 5*time.Second)
+  results := worker.Start(ctx)
+  
+  got := testkit.Receive(t, results, time.Second)
+  testkit.Equal(t, "done", got)
+  
+  testkit.Eventually(t, worker.Idle, time.Second, 10*time.Millisecond)
 }
 ```
 
@@ -104,13 +105,13 @@ testkit.Eventually(t, worker.Idle, time.Second, 10*time.Millisecond)
 
 ```go
 func TestExport(t *testing.T) {
-dir := testkit.WriteFiles(t, map[string]string{
-"leads.json": `[{"name":"Ana"}]`,
-})
-
-out := export.CSV(filepath.Join(dir, "leads.json"))
-
-testkit.EqualFile(t, "export/leads.csv", out)
+  dir := testkit.WriteFiles(t, map[string]string{
+  "leads.json": `[{"name":"Ana"}]`,
+  })
+  
+  out := export.CSV(filepath.Join(dir, "leads.json"))
+  
+  testkit.EqualFile(t, "export/leads.csv", out)
 }
 ```
 
@@ -124,23 +125,23 @@ UPDATE_FILES=1 go test ./...
 
 ```go
 func TestValidateEmail(t *testing.T) {
-testkit.Cases(t, map[string]struct {
-input   string
-wantErr error
-}{
-"empty": {"", ErrInvalidEmail},
-"valid": {"ana@example.com", nil},
-}, func(t *testing.T, c struct {
-input   string
-wantErr error
-}) {
-testkit.ErrorIs(t, ValidateEmail(c.input), c.wantErr)
-})
+  testkit.Cases(t, map[string]struct {
+    input   string
+    wantErr error
+  }{
+    "empty": {"", ErrInvalidEmail},
+    "valid": {"ana@example.com", nil},
+  }, func(t *testing.T, c struct {
+    input   string
+    wantErr error
+  }) {
+    testkit.ErrorIs(t, ValidateEmail(c.input), c.wantErr)
+  })
 }
 
 func TestWithLogs(t *testing.T) {
-logger := log.New(testkit.LogWriter(t), "", 0)
-// logs only show when the test fails or with -v
+  logger := log.New(testkit.LogWriter(t), "", 0)
+  // logs only show when the test fails or with -v
 }
 ```
 
@@ -283,7 +284,7 @@ In alphabetical order, each with its opposite right after it.
 
 | Function                                        | Description                                                        |
 |-------------------------------------------------|--------------------------------------------------------------------|
-| `JSONEqual(t, want, got)`                       | JSON documents differ, ignoring key order and whitespace.          |
+| `JSONEqual(t, want, got)`                       | JSON differs, ignoring key order and whitespace; exact numbers.    |
 | `DecodeJSON[T](t, src) T`                       | Decodes a recorder, response, reader, string, or bytes.            |
 | `MustJSON(t, v) []byte`                         | Marshals `v` as indented JSON.                                     |
 | `Serve(t, h, method, target, body, headers...)` | Calls a handler directly and returns the recorded response.        |

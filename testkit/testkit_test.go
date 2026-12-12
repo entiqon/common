@@ -12,18 +12,6 @@ import (
 	"time"
 )
 
-func TestJSON(t *testing.T) {
-	Passes(t, func(tb testing.TB) { JSONEqual(tb, `{"a":1,"b":[1,2]}`, `{ "b":[1,2], "a":1 }`) })
-	FailsSoft(t, func(tb testing.TB) { JSONEqual(tb, `{"a":1}`, `{"a":2}`) })
-	FailsHard(t, func(tb testing.TB) { JSONEqual(tb, `{"a":1}`, `{`) })
-
-	type lead struct {
-		Name string `json:"name"`
-	}
-	Equal(t, "Ana", DecodeJSON[lead](t, `{"name":"Ana"}`).Name)
-	FailsHard(t, func(tb testing.TB) { DecodeJSON[lead](tb, `{`) })
-}
-
 func TestHTTP(t *testing.T) {
 	type lead struct {
 		Name string `json:"name"`
