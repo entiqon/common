@@ -1,9 +1,10 @@
 name: Release
 
-# Push a vMAJOR.MINOR.PATCH tag and this workflow validates the tagged code and
+# Push a vMAJOR.MINOR.PATCH tag and this workflow validates the tagged code,
 # creates a DRAFT pre-release whose notes come from the matching CHANGELOG.md
-# section. Nothing is published automatically: review the draft, then publish it
-# yourself from the Releases page or with `gh release edit`.
+# section, and uploads the tag's coverage to Codecov. Nothing is published
+# automatically: review the draft, then publish it yourself from the Releases
+# page or with `gh release edit`.
 on:
   push:
     tags:
@@ -60,7 +61,7 @@ jobs:
           fi
 
           go vet ./...
-          go test -race ./...
+          go test -race -covermode=atomic -coverprofile=coverage.out ./...
 
       - name: Extract release notes
         id: notes
@@ -111,3 +112,15 @@ jobs:
             --draft \
             --prerelease \
             "${notes[@]}"
+
+      - name: Upload coverage to Codecov
+        # Last, so a Codecov outage can't block the draft release. Coverage is
+        # reported once per release, not on every push or pull request; the
+        # tag points at a commit on main, so it is reported as main.
+        uses: codecov/codecov-action@v5
+        with:
+          files: ./coverage.out
+          flags: common
+          token: ${{ secrets.CODECOV_TOKEN }}
+          override_branch: main
+          fail_ci_if_error: true

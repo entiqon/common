@@ -84,17 +84,3 @@ jobs:
                   exit 1
               }
           }'
-
-      - name: Upload coverage to Codecov
-        # Pull requests from forks get no secrets, so skip them instead of failing.
-        if: >-
-          success() &&
-          matrix.go-version == 'stable' &&
-          (github.event_name == 'push' ||
-           github.event.pull_request.head.repo.full_name == github.repository)
-        uses: codecov/codecov-action@v5
-        with:
-          files: ./coverage.out
-          flags: common
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: true
