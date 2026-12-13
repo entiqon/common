@@ -6,6 +6,29 @@ import (
 	"time"
 )
 
+// Context returns a context that is cancelled when the test ends or after
+// timeout, whichever comes first. A timeout <= 0 means no timeout.
+// (On Go 1.24+, t.Context() covers the no-timeout case.)
+func Context(
+	t testing.TB,
+	timeout time.Duration,
+) context.Context {
+	t.Helper()
+
+	var (
+		ctx    context.Context
+		cancel context.CancelFunc
+	)
+	if timeout > 0 {
+		ctx, cancel = context.WithTimeout(context.Background(), timeout)
+	} else {
+		ctx, cancel = context.WithCancel(context.Background())
+	}
+	t.Cleanup(cancel)
+
+	return ctx
+}
+
 // Eventually polls cond every tick until it returns true, and reports
 // if it never does within timeout. Use it instead of time.Sleep for async code.
 //
@@ -55,22 +78,4 @@ func Receive[T any](
 	}
 
 	return value
-}
-
-// Context returns a context that is cancelled when the test ends or after
-// timeout, whichever comes first. A timeout <= 0 means no timeout.
-// (On Go 1.24+, t.Context() covers the no-timeout case.)
-func Context(
-	t testing.TB,
-	timeout time.Duration,
-) context.Context {
-	t.Helper()
-
-	ctx, cancel := context.WithCancel(context.Background())
-	if timeout > 0 {
-		ctx, cancel = context.WithTimeout(context.Background(), timeout)
-	}
-	t.Cleanup(cancel)
-
-	return ctx
 }
