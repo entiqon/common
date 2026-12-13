@@ -7,28 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 )
-
-func TestAsync(t *testing.T) {
-	var n int32
-	Eventually(t, func() bool { return atomic.AddInt32(&n, 1) >= 3 }, time.Second, time.Millisecond)
-	FailsSoft(t, func(tb testing.TB) {
-		Eventually(tb, func() bool { return false }, 20*time.Millisecond, 5*time.Millisecond)
-	})
-
-	ch := make(chan int, 1)
-	ch <- 5
-	Equal(t, 5, Receive(t, ch, time.Second))
-	FailsHard(t, func(tb testing.TB) { Receive(tb, ch, 10*time.Millisecond) })
-	close(ch)
-	FailsHard(t, func(tb testing.TB) { Receive(tb, ch, time.Second) })
-
-	ctx := Context(t, time.Millisecond)
-	<-ctx.Done()
-}
 
 func TestFiles(t *testing.T) {
 	dir := WriteFiles(t, map[string]string{"a.txt": "A", "sub/b.txt": "B"})

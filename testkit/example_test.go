@@ -5,7 +5,6 @@ import (
 	"log"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,19 +29,6 @@ func ExampleNewFakeClock() {
 // so they always match the API, but they are not executed because they need
 // the *testing.T of a real test. Assertion examples are in
 // assert_example_test.go.
-
-func ExampleEventually() {
-	var t *testing.T // the *testing.T of your test
-
-	done := make(chan string, 1)
-	go func() { done <- "finished" }()
-
-	testkit.Equal(t, "finished", testkit.Receive(t, done, time.Second))
-
-	var ready atomic.Value
-	ready.Store(true)
-	testkit.Eventually(t, func() bool { return ready.Load() == true }, time.Second, 10*time.Millisecond)
-}
 
 func ExampleEqualFile() {
 	var t *testing.T // the *testing.T of your test
