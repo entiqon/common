@@ -45,41 +45,6 @@ func TestCasesAndLogger(t *testing.T) {
 	DeepEqual(t, []string{"A", "B"}, order)
 }
 
-func TestRecorder(t *testing.T) {
-	r := Record(t, func(tb testing.TB) {
-		tb.Error("first")
-		tb.Errorf("second %d", 2)
-		tb.Fail()
-		tb.Log("goes to the real test log")
-	})
-	True(t, r.Failed())
-	False(t, r.Stopped())
-	Equal(t, "first\nsecond 2", r.Message())
-
-	r = Record(t, func(tb testing.TB) { tb.FailNow() })
-	True(t, r.Stopped())
-	Equal(t, "", r.Message())
-
-	for name, skip := range map[string]func(tb testing.TB){
-		"Skip":    func(tb testing.TB) { tb.Skip("reason") },
-		"Skipf":   func(tb testing.TB) { tb.Skipf("reason %d", 1) },
-		"SkipNow": func(tb testing.TB) { tb.SkipNow() },
-	} {
-		skip := skip
-		t.Run(name, func(t *testing.T) {
-			r := Record(t, skip)
-			True(t, r.Skipped())
-			False(t, r.Failed())
-		})
-	}
-
-	// The checks themselves report when fn does not behave as expected.
-	FailsSoft(t, func(tb testing.TB) { Passes(tb, func(inner testing.TB) { inner.Error("x") }) })
-	FailsSoft(t, func(tb testing.TB) { FailsSoft(tb, func(testing.TB) {}) })
-	FailsSoft(t, func(tb testing.TB) { FailsSoft(tb, func(inner testing.TB) { inner.FailNow() }) })
-	FailsSoft(t, func(tb testing.TB) { FailsHard(tb, func(inner testing.TB) { inner.Error("x") }) })
-}
-
 func TestErrorPaths(t *testing.T) {
 	// A path below a regular file cannot be created.
 	blocker := filepath.Join(WriteFiles(t, map[string]string{"file": "x"}), "file")

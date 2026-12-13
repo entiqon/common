@@ -237,7 +237,10 @@ func TestRequireDatabaseSkips(t *testing.T) {
 }
 ```
 
-The `Recorder` captures failures and skips only. Other calls, such as `Log`, `Cleanup`, `TempDir`, and `Setenv`, go to the real test, so helpers that use them still work.
+A panic in the helper is recorded too, with its stack trace, instead of crashing the test binary. `Panicked()` reports
+it, and `Passes`, `FailsSoft`, and `FailsHard` all treat it as a failure of the kind they did not expect.
+
+The `Recorder` captures failures, skips, and panics only. Other calls, such as `Log`, `Cleanup`, `TempDir`, and `Setenv`, go to the real test, so helpers that use them still work.
 
 ## API
 
@@ -308,7 +311,7 @@ In alphabetical order, each with its opposite right after it.
 | `Passes(t, fn)`           | Reports when `fn` records any failure.                                       |
 | `FailsSoft(t, fn) string` | Reports unless `fn` fails and keeps running (`Errorf`); returns the message. |
 | `FailsHard(t, fn) string` | Reports unless `fn` fails and stops (`Fatal`); returns the message.          |
-| `Record(t, fn) *Recorder` | Runs `fn` with a `Recorder`: `Failed`, `Stopped`, `Skipped`, `Message`.      |
+| `Record(t, fn) *Recorder` | Returns a `Recorder`: `Failed`, `Stopped`, `Skipped`, `Panicked`, `Message`. |
 
 ## License
 
