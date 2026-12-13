@@ -17,10 +17,13 @@ func TestJSON(t *testing.T) {
 
 	t.Run("JSONEqual", func(t *testing.T) {
 		ekit.JSONEqual(t, `{"name":"Ana","tags":[1,2]}`, `{ "tags": [1, 2], "name": "Ana" }`)
+		ekit.JSONNotEqual(t, `{"name":"Ana"}`, `{"name":"Eva"}`)
 
 		t.Run("Edge", func(t *testing.T) {
 			// One number, spelled differently.
 			ekit.JSONEqual(t, `[1, 0.5, 100]`, `[1.0, 5e-1, 1E2]`)
+			// IDs past float64 precision.
+			ekit.JSONNotEqual(t, `{"id":9007199254740993}`, `{"id":9007199254740992}`)
 		})
 	})
 

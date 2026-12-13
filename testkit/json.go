@@ -69,18 +69,26 @@ func JSONEqual(
 ) {
 	t.Helper()
 
-	want, err := decodeJSONValue(expected)
-	if err != nil {
-		t.Fatalf("expected value is not valid JSON: %v\n%s", err, expected)
-	}
-	have, err := decodeJSONValue(got)
-	if err != nil {
-		t.Fatalf("got value is not valid JSON: %v\n%s", err, got)
-	}
-
+	want, have := decodeJSONPair(t, expected, got)
 	if !reflect.DeepEqual(normalizeJSON(want), normalizeJSON(have)) {
 		t.Errorf("JSON differs (-expected +got):\n%s",
 			Diff(string(MustJSON(t, want)), string(MustJSON(t, have))))
+	}
+}
+
+// JSONNotEqual reports when notExpected and got are the same JSON document,
+// compared the same way as JSONEqual: key order and whitespace are ignored
+// and numbers are compared exactly.
+func JSONNotEqual(
+	t testing.TB,
+	notExpected string,
+	got string,
+) {
+	t.Helper()
+
+	notWant, have := decodeJSONPair(t, notExpected, got)
+	if reflect.DeepEqual(normalizeJSON(notWant), normalizeJSON(have)) {
+		t.Errorf("expected different JSON, got the same:\n%s", MustJSON(t, have))
 	}
 }
 
@@ -116,6 +124,27 @@ func canonicalNumber(n string) jsonNumber {
 	}
 
 	return jsonNumber(r.RatString())
+}
+
+// decodeJSONPair decodes both documents with decodeJSONValue, failing the
+// test immediately when either is not valid JSON.
+func decodeJSONPair(
+	t testing.TB,
+	expected string,
+	got string,
+) (any, any) {
+	t.Helper()
+
+	want, err := decodeJSONValue(expected)
+	if err != nil {
+		t.Fatalf("expected value is not valid JSON: %v\n%s", err, expected)
+	}
+	have, err := decodeJSONValue(got)
+	if err != nil {
+		t.Fatalf("got value is not valid JSON: %v\n%s", err, got)
+	}
+
+	return want, have
 }
 
 // decodeJSONValue decodes one JSON document, keeping numbers as json.Number
