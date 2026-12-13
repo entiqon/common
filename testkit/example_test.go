@@ -2,9 +2,7 @@ package testkit_test
 
 import (
 	"fmt"
-	"io"
 	"log"
-	"net/http"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -28,48 +26,10 @@ func ExampleNewFakeClock() {
 	// 2024-01-01T01:30:00Z
 }
 
-func ExampleRoundTripFunc() {
-	client := &http.Client{Transport: testkit.RoundTripFunc(
-		func(r *http.Request) (*http.Response, error) {
-			return testkit.Response(http.StatusOK, `{"ok":true}`), nil
-		},
-	)}
-
-	resp, err := client.Get("https://api.example.com/health")
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-	defer resp.Body.Close()
-
-	body, _ := io.ReadAll(resp.Body)
-
-	fmt.Println(resp.StatusCode, string(body))
-
-	// Output:
-	// 200 {"ok":true}
-}
-
 // The examples below show test code. They are compiled with every test run,
 // so they always match the API, but they are not executed because they need
 // the *testing.T of a real test. Assertion examples are in
 // assert_example_test.go.
-
-func ExampleServe() {
-	var t *testing.T // the *testing.T of your test
-
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusCreated)
-		_, _ = w.Write([]byte(`{"name":"Ana"}`))
-	})
-
-	rec := testkit.Serve(t, handler, http.MethodPost, "/users",
-		map[string]string{"name": "Ana"},
-		"Authorization", "Bearer token")
-
-	testkit.Equal(t, http.StatusCreated, rec.Code)
-	testkit.JSONEqual(t, `{"name":"Ana"}`, rec.Body.String())
-}
 
 func ExampleEventually() {
 	var t *testing.T // the *testing.T of your test

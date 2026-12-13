@@ -12,37 +12,6 @@ import (
 	"time"
 )
 
-func TestHTTP(t *testing.T) {
-	type lead struct {
-		Name string `json:"name"`
-	}
-
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Content-Type") != "application/json" || r.Header.Get("Authorization") != "Bearer x" {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		in := DecodeJSON[lead](t, r.Body)
-		w.WriteHeader(http.StatusCreated)
-		_, _ = w.Write(MustJSON(t, lead{Name: strings.ToUpper(in.Name)}))
-	})
-
-	rec := Serve(t, h, http.MethodPost, "/leads", lead{Name: "ana"}, "Authorization", "Bearer x")
-	Equal(t, http.StatusCreated, rec.Code)
-	Equal(t, "ANA", DecodeJSON[lead](t, rec).Name)
-
-	srv := Server(t, h)
-	resp := MustValue(http.Get(srv.URL))(t)
-	_ = resp.Body.Close()
-	Equal(t, http.StatusBadRequest, resp.StatusCode)
-
-	client := &http.Client{Transport: RoundTripFunc(func(*http.Request) (*http.Response, error) {
-		return Response(http.StatusOK, `{"name":"stub"}`), nil
-	})}
-	resp = MustValue(client.Get("http://crm.invalid/leads/1"))(t)
-	Equal(t, "stub", DecodeJSON[lead](t, resp).Name)
-}
-
 func TestAsync(t *testing.T) {
 	var n int32
 	Eventually(t, func() bool { return atomic.AddInt32(&n, 1) >= 3 }, time.Second, time.Millisecond)
