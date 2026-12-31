@@ -3,12 +3,21 @@
 package number_test
 
 import (
+	"math"
+	"strconv"
 	"testing"
 
 	"github.com/entiqon/common/extension/number"
 )
 
 func TestNumberParseFrom(t *testing.T) {
+	// MaxUint32 does not fit in a 32-bit int.
+	var u32 uint64 = math.MaxUint32
+	wantU32, errU32 := int(u32), strconv.IntSize == 32
+	if errU32 {
+		wantU32 = 0
+	}
+
 	tests := []struct {
 		name      string
 		input     interface{}
@@ -27,7 +36,7 @@ func TestNumberParseFrom(t *testing.T) {
 		{"uint", uint(42), false, 42, false},
 		{"uint8", uint8(255), false, 255, false},
 		{"uint16", uint16(65535), false, 65535, false},
-		{"uint32", uint32(4294967295), false, 4294967295, false},
+		{"uint32", uint32(4294967295), false, wantU32, errU32},
 		{"uint64Ranged", uint64(1 << 30), false, 1 << 30, false},
 
 		// Overflow uint64
@@ -43,10 +52,14 @@ func TestNumberParseFrom(t *testing.T) {
 		{"uintRoundTrue", uint(42), true, 42, false},
 		{"uint8RoundTrue", uint8(255), true, 255, false},
 		{"uint16RoundTrue", uint16(65535), true, 65535, false},
-		{"uint32RoundTrue", uint32(4294967295), true, 4294967295, false},
+		{"uint32RoundTrue", uint32(4294967295), true, wantU32, errU32},
 		{"uint64RangedRoundTrue", uint64(1 << 30), true, 1 << 30, false},
 
 		{"uint64OverflowRoundTrue", uint64(1 << 63), true, 0, true},
+
+		// Out of range for int
+		{"float64TooLarge", 1e20, false, 0, true},
+		{"stringTooLarge", "1e20", true, 0, true},
 
 		// Bool tests
 		{"boolTrue", true, false, 1, false},

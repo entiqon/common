@@ -37,7 +37,11 @@ func ParseFrom(value any, round bool) (int, error) {
 				return 0, fmt.Errorf("float value %v is not integer within tolerance", f)
 			}
 		}
-		return int(math.Round(f)), nil
+		r := math.Round(f)
+		if math.IsNaN(r) || r < math.MinInt || r >= -float64(math.MinInt) {
+			return 0, fmt.Errorf("float value %v out of range for int", f)
+		}
+		return int(r), nil
 	}
 
 	switch v := value.(type) {
@@ -50,14 +54,23 @@ func ParseFrom(value any, round bool) (int, error) {
 	case int32:
 		return int(v), nil
 	case int64:
+		if int64(int(v)) != v {
+			return 0, fmt.Errorf("int64 value %v out of range for int", v)
+		}
 		return int(v), nil
 	case uint:
+		if uint64(v) > uint64(math.MaxInt) {
+			return 0, fmt.Errorf("uint value %v out of range for int", v)
+		}
 		return int(v), nil
 	case uint8:
 		return int(v), nil
 	case uint16:
 		return int(v), nil
 	case uint32:
+		if uint64(v) > uint64(math.MaxInt) {
+			return 0, fmt.Errorf("uint32 value %v out of range for int", v)
+		}
 		return int(v), nil
 	case uint64:
 		maxInt := uint64(^uint(0) >> 1)
