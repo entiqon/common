@@ -7,7 +7,11 @@ and this project adheres to Semantic Versioning.
 
 ---
 
-## [1.10.0] - 2026-12-12
+## [Unreleased]
+
+---
+
+## [1.10.0] - 2026-12-31
 
 ### Added
 
@@ -26,6 +30,7 @@ and this project adheres to Semantic Versioning.
   example file per source file.
 - Changed the CI workflow to upload coverage to Codecov only when a release tag is pushed, instead of on every push and
   pull request.
+- Changed the CI workflow to also run the tests on 32-bit (`GOARCH=386`).
 
 ### Deprecated
 
@@ -40,6 +45,8 @@ and this project adheres to Semantic Versioning.
 - Fixed `testkit.JSONEqual()` treating different large integers as equal; numbers are now compared exactly.
 - Fixed `testkit.Len(t, 0, nil)` stopping the test instead of passing.
 - Fixed `testkit.Context()` creating a context whose cancel function was never called.
+- Fixed `extension/number.ParseFrom()` silently wrapping values that do not fit in an `int` (large floats, and `int64`,
+  `uint`, and `uint32` on 32-bit); it now returns an error.
 
 ---
 
