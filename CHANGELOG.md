@@ -7,6 +7,10 @@ and this project adheres to Semantic Versioning.
 
 ---
 
+## [Unreleased]
+
+---
+
 ## [1.10.0] - 2026-12-31
 
 ### Added
