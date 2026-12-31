@@ -37,7 +37,7 @@ func Diff(want, got string) string {
 	}
 
 	midA, midB := a[pre:len(a)-suf], b[pre:len(b)-suf]
-	if (len(midA)+1)*(len(midB)+1) <= diffMaxCells {
+	if int64(len(midA)+1)*int64(len(midB)+1) <= int64(diffMaxCells) {
 		diffLCS(&sb, midA, midB)
 	} else {
 		for _, line := range midA {

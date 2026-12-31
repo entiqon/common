@@ -258,7 +258,7 @@ In alphabetical order, each with its opposite right after it.
 | `NotEmpty(t, v)`                | `Fatal`            | Value is nil, zero, or empty.                                    |
 | `Equal(t, want, got)`           | `Errorf`           | Values differ; strings quoted, multi-line strings diffed.        |
 | `NotEqual(t, notWant, got)`     | `Errorf`           | Values are equal.                                                |
-| `Len(t, n, v)`                  | `Errorf`           | String, slice, array, map, or channel has a different length.    |
+| `Len(t, n, v)`                  | `Errorf` / `Fatal` | String, slice, array, map, or channel has a different length.    |
 | `Match(t, want, got)`           | `Errorf`           | Slices do not hold the same elements, ignoring order.            |
 | `NotMatch(t, notWant, got)`     | `Errorf`           | Slices hold the same elements, ignoring order.                   |
 | `Nil(t, v)`                     | `Errorf`           | Value is not nil (typed nils count as nil).                      |
