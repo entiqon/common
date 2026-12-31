@@ -9,6 +9,50 @@ import (
 	"testing"
 )
 
+// Response builds a minimal *http.Response with the given status and body.
+// headers are key/value pairs; an odd count panics, since Response has no
+// test to fail and a dropped header would be a silent bug in the test.
+func Response(
+	status int,
+	body string,
+	headers ...string,
+) *http.Response {
+	if len(headers)%2 != 0 {
+		panic("testkit.Response: headers must be key/value pairs")
+	}
+
+	h := make(http.Header)
+	for i := 0; i < len(headers); i += 2 {
+		h.Set(headers[i], headers[i+1])
+	}
+
+	return &http.Response{
+		StatusCode:    status,
+		Status:        http.StatusText(status),
+		Header:        h,
+		Body:          io.NopCloser(strings.NewReader(body)),
+		ContentLength: int64(len(body)),
+		Proto:         "HTTP/1.1",
+		ProtoMajor:    1,
+		ProtoMinor:    1,
+	}
+}
+
+// RoundTripFunc lets a function act as an http.RoundTripper, to stub calls to
+// outside services without a server:
+//
+//	client := &http.Client{Transport: testkit.RoundTripFunc(
+//		func(r *http.Request) (*http.Response, error) {
+//			return testkit.Response(http.StatusOK, `{"ok":true}`), nil
+//		},
+//	)}
+type RoundTripFunc func(*http.Request) (*http.Response, error)
+
+// RoundTrip calls f.
+func (f RoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
+}
+
 // Serve sends a request straight to h, with no network, and returns the
 // recorded response. body may be nil, a string, []byte or io.Reader; any other
 // value is sent as JSON with Content-Type: application/json. headers are
@@ -71,43 +115,4 @@ func Server(
 	t.Cleanup(srv.Close)
 
 	return srv
-}
-
-// RoundTripFunc lets a function act as an http.RoundTripper, to stub calls to
-// outside services without a server:
-//
-//	client := &http.Client{Transport: testkit.RoundTripFunc(
-//		func(r *http.Request) (*http.Response, error) {
-//			return testkit.Response(http.StatusOK, `{"ok":true}`), nil
-//		},
-//	)}
-type RoundTripFunc func(*http.Request) (*http.Response, error)
-
-// RoundTrip calls f.
-func (f RoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
-	return f(r)
-}
-
-// Response builds a minimal *http.Response with the given status and body.
-// headers are key/value pairs.
-func Response(
-	status int,
-	body string,
-	headers ...string,
-) *http.Response {
-	h := make(http.Header)
-	for i := 0; i+1 < len(headers); i += 2 {
-		h.Set(headers[i], headers[i+1])
-	}
-
-	return &http.Response{
-		StatusCode:    status,
-		Status:        http.StatusText(status),
-		Header:        h,
-		Body:          io.NopCloser(strings.NewReader(body)),
-		ContentLength: int64(len(body)),
-		Proto:         "HTTP/1.1",
-		ProtoMajor:    1,
-		ProtoMinor:    1,
-	}
 }

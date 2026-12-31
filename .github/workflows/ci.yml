@@ -67,6 +67,10 @@ jobs:
             -coverprofile=coverage.out \
             ./...
 
+      - name: Run tests on 32-bit (GOARCH=386)
+        if: matrix.go-version == 'stable'
+        run: GOARCH=386 go test ./...
+
       - name: Show coverage
         run: |
           echo "Total coverage:"

@@ -29,32 +29,6 @@ func NoError(
 	}
 }
 
-// ErrorContains fails the test immediately when err is nil, and reports
-// when its message does not contain substr.
-func ErrorContains(
-	t testing.TB,
-	err error,
-	substr string,
-) {
-	t.Helper()
-
-	Error(t, err)
-	Contains(t, err.Error(), substr)
-}
-
-// ErrorIs reports when err does not match target in its chain.
-func ErrorIs(
-	t testing.TB,
-	err error,
-	target error,
-) {
-	t.Helper()
-
-	if !errors.Is(err, target) {
-		t.Errorf("expected error %v in chain, got %v", target, err)
-	}
-}
-
 // ErrorAs fails the test immediately when err's chain has no error of
 // type E, and returns the match so its fields can be checked.
 //
@@ -72,6 +46,46 @@ func ErrorAs[E error](
 	}
 
 	return target
+}
+
+// ErrorContains fails the test immediately when err is nil, and reports
+// when its message does not contain substr.
+func ErrorContains(
+	t testing.TB,
+	err error,
+	substr string,
+) {
+	t.Helper()
+
+	Error(t, err)
+	Contains(t, err.Error(), substr)
+}
+
+// ErrorNotContains fails the test immediately when err is nil, and reports
+// when its message contains substr. Like ErrorContains, it stops on nil,
+// since an error is expected in either case.
+func ErrorNotContains(
+	t testing.TB,
+	err error,
+	substr string,
+) {
+	t.Helper()
+
+	Error(t, err)
+	NotContains(t, err.Error(), substr)
+}
+
+// ErrorIs reports when err does not match target in its chain.
+func ErrorIs(
+	t testing.TB,
+	err error,
+	target error,
+) {
+	t.Helper()
+
+	if !errors.Is(err, target) {
+		t.Errorf("expected error %v in chain, got %v", target, err)
+	}
 }
 
 // MustValue returns v, failing the test immediately when err is not nil.

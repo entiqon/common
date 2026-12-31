@@ -7,6 +7,42 @@ and this project adheres to Semantic Versioning.
 
 ---
 
+## [1.10.0] - 2026-12-12
+
+### Added
+
+- Added `NotDeepEqual()`, `NotEmpty()`, `NotMatch()`, `NotPanics()`, and `NotPointer()` to `testkit`, so every assertion
+  except `Len()` has an opposite.
+- Added `ErrorNotContains()` and `JSONNotEqual()` to `testkit`.
+- Added `Recorder.Panicked()` to `testkit`.
+- Added `.gitattributes` so text files use LF line endings on every system.
+
+### Changed
+
+- Quoted string values in `testkit` failure messages from `Equal()`, `NotEqual()`, and `Pointer()`; `Equal()` now shows
+  a line diff for multi-line strings.
+- Changed `testkit.Response()` to panic on an odd number of header arguments instead of silently dropping the last one.
+- Ordered `testkit` source files alphabetically, each assertion followed by its opposite, with one test file and one
+  example file per source file.
+- Changed the CI workflow to upload coverage to Codecov only when a release tag is pushed, instead of on every push and
+  pull request.
+
+### Deprecated
+
+- Deprecated `testkit.PointerOf()` in favor of `ptr.Of()`; it forwards to `ptr.Of()` and will be removed in v2.0.0.
+
+### Fixed
+
+- Fixed `testkit.Record()`, `Passes()`, `FailsSoft()`, and `FailsHard()` crashing the whole test binary when the helper
+  panics; the panic is now recorded as a failure with its stack trace.
+- Fixed `testkit.Diff()` using memory in proportion to the product of both line counts (about 800 MB for two 10k-line
+  files); it now stays under about 16 MB, which also protects `EqualFile()` and `JSONEqual()`.
+- Fixed `testkit.JSONEqual()` treating different large integers as equal; numbers are now compared exactly.
+- Fixed `testkit.Len(t, 0, nil)` stopping the test instead of passing.
+- Fixed `testkit.Context()` creating a context whose cancel function was never called.
+
+---
+
 ## [1.9.0] - 2026-11-21
 
 ### Added

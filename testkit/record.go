@@ -3,6 +3,7 @@ package testkit
 import (
 	"fmt"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"testing"
@@ -14,8 +15,10 @@ import (
 //
 // Error, Errorf and Fail are recorded and execution continues. Fatal, Fatalf
 // and FailNow are recorded and stop the helper, like the real ones. Skip,
-// Skipf and SkipNow are recorded and stop the helper. Every other method,
-// such as Log, Cleanup and TempDir, goes to the test that created it.
+// Skipf and SkipNow are recorded and stop the helper. A panic in the helper
+// is recovered and recorded as a failure, with its stack trace, instead of
+// crashing the test binary; see Panicked. Every other method, such as Log,
+// Cleanup and TempDir, goes to the test that created it.
 type Recorder struct {
 	testing.TB
 
@@ -23,7 +26,63 @@ type Recorder struct {
 	failed   bool
 	stopped  bool
 	skipped  bool
+	panicked bool
 	messages []string
+}
+
+// FailsHard reports unless fn records a failure that stops it (Fatal, Fatalf
+// or FailNow). It returns the failure message.
+//
+//	msg := testkit.FailsHard(t, func(tb testing.TB) { testkit.NoError(tb, err) })
+func FailsHard(
+	t testing.TB,
+	fn func(tb testing.TB),
+) string {
+	t.Helper()
+
+	r := Record(t, fn)
+	if r.Panicked() {
+		t.Errorf("expected a failure that stops (Fatal), got a panic: %s", r.Message())
+	} else if !r.Stopped() {
+		t.Errorf("expected a failure that stops (Fatal), got failed=%v", r.Failed())
+	}
+
+	return r.Message()
+}
+
+// FailsSoft reports unless fn records a failure that lets it keep running
+// (Error, Errorf or Fail). It returns the failure message.
+//
+//	msg := testkit.FailsSoft(t, func(tb testing.TB) { testkit.Equal(tb, 1, 2) })
+//	testkit.Contains(t, msg, "expected 1, got 2")
+func FailsSoft(
+	t testing.TB,
+	fn func(tb testing.TB),
+) string {
+	t.Helper()
+
+	r := Record(t, fn)
+	if r.Panicked() {
+		t.Errorf("expected a failure that continues (Errorf), got a panic: %s", r.Message())
+	} else if !r.Failed() || r.Stopped() {
+		t.Errorf("expected a failure that continues (Errorf), got failed=%v stopped=%v", r.Failed(), r.Stopped())
+	}
+
+	return r.Message()
+}
+
+// Passes reports when fn records any failure.
+//
+//	testkit.Passes(t, func(tb testing.TB) { testkit.Equal(tb, 1, 1) })
+func Passes(
+	t testing.TB,
+	fn func(tb testing.TB),
+) {
+	t.Helper()
+
+	if r := Record(t, fn); r.Failed() {
+		t.Errorf("expected no failure, got: %s", r.Message())
+	}
 }
 
 // Record runs fn with a Recorder in place of t and returns it once fn has
@@ -42,62 +101,18 @@ func Record(
 
 	go func() {
 		defer close(done)
+		defer func() {
+			// recover returns nil for runtime.Goexit (Fatal, Skip), so only
+			// real panics end up here.
+			if v := recover(); v != nil {
+				r.recordPanic(v, debug.Stack())
+			}
+		}()
 		fn(r)
 	}()
 	<-done
 
 	return r
-}
-
-// Passes reports when fn records any failure.
-//
-//	testkit.Passes(t, func(tb testing.TB) { testkit.Equal(tb, 1, 1) })
-func Passes(
-	t testing.TB,
-	fn func(tb testing.TB),
-) {
-	t.Helper()
-
-	if r := Record(t, fn); r.Failed() {
-		t.Errorf("expected no failure, got: %s", r.Message())
-	}
-}
-
-// FailsSoft reports unless fn records a failure that lets it keep running
-// (Error, Errorf or Fail). It returns the failure message.
-//
-//	msg := testkit.FailsSoft(t, func(tb testing.TB) { testkit.Equal(tb, 1, 2) })
-//	testkit.Contains(t, msg, "expected 1, got 2")
-func FailsSoft(
-	t testing.TB,
-	fn func(tb testing.TB),
-) string {
-	t.Helper()
-
-	r := Record(t, fn)
-	if !r.Failed() || r.Stopped() {
-		t.Errorf("expected a failure that continues (Errorf), got failed=%v stopped=%v", r.Failed(), r.Stopped())
-	}
-
-	return r.Message()
-}
-
-// FailsHard reports unless fn records a failure that stops it (Fatal, Fatalf
-// or FailNow). It returns the failure message.
-//
-//	msg := testkit.FailsHard(t, func(tb testing.TB) { testkit.NoError(tb, err) })
-func FailsHard(
-	t testing.TB,
-	fn func(tb testing.TB),
-) string {
-	t.Helper()
-
-	r := Record(t, fn)
-	if !r.Stopped() {
-		t.Errorf("expected a failure that stops (Fatal), got failed=%v", r.Failed())
-	}
-
-	return r.Message()
 }
 
 // Failed reports whether any failure was recorded.
@@ -122,6 +137,15 @@ func (r *Recorder) Skipped() bool {
 	defer r.mu.Unlock()
 
 	return r.skipped
+}
+
+// Panicked reports whether the helper panicked. A panic also counts as a
+// failure, and Message includes the panic value and stack trace.
+func (r *Recorder) Panicked() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return r.panicked
 }
 
 // Message returns every recorded failure message, one per line.
@@ -179,6 +203,8 @@ func (r *Recorder) SkipNow() {
 	r.skip()
 }
 
+// record marks a failure, with msg when it is not empty, and marks the
+// helper as stopped when stop is true.
 func (r *Recorder) record(
 	stop bool,
 	msg string,
@@ -195,6 +221,21 @@ func (r *Recorder) record(
 	}
 }
 
+// recordPanic marks a failure caused by a panic, with the panic value and
+// the stack trace as its message.
+func (r *Recorder) recordPanic(
+	v any,
+	stack []byte,
+) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.failed = true
+	r.panicked = true
+	r.messages = append(r.messages, fmt.Sprintf("panic: %v\n%s", v, stack))
+}
+
+// skip marks the helper as skipped and stops it, like the real SkipNow.
 func (r *Recorder) skip() {
 	r.mu.Lock()
 	r.skipped = true
