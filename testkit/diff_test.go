@@ -27,6 +27,8 @@ func TestDiff(t *testing.T) {
 			ekit.True(t, after.TotalAlloc-before.TotalAlloc < 64<<20) // under 64 MB
 			ekit.Equal(t, 10000, strings.Count(d, "- a\n"))
 			ekit.Equal(t, 10000, strings.Count(d, "+ b\n"))
+			// 65,535 lines each: the table size overflowed a 32-bit int.
+			ekit.Contains(t, ekit.Diff(strings.Repeat("a\n", 65534)+"a", strings.Repeat("b\n", 65534)+"b"), "+ b")
 		})
 	})
 }
